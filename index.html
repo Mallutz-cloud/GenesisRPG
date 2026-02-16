@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gênesis · preto & branco</title>
+    <style>
+        /* ===== RESET total ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, sans-serif;
+        }
+
+        body {
+            background: #000;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px 12px;
+        }
+
+        /* ----- MODO CLARO (ajustado: números mais escuros) ----- */
+        body.light-mode {
+            background: #fff;
+            color: #111;
+        }
+
+        body.light-mode .app-container {
+            background: #f5f5f5;
+            border-color: #aaa;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        body.light-mode .card {
+            background: #eaeaea;
+            border-color: #888;
+        }
+
+        body.light-mode .btn-nav {
+            background: #ddd;
+            color: #111;
+            border-color: #777;
+        }
+
+        body.light-mode .btn-nav.active {
+            background: #333;
+            color: white;
+            border-color: #000;
+        }
+
+        body.light-mode .filtro-btn {
+            background: #ccc;
+            color: #111;
+            border-color: #555;
+        }
+
+        body.light-mode .filtro-btn.ativo {
+            background: #222;
+            color: white;
+        }
+
+        /* Números e valores no modo claro - agora mais escuros */
+        body.light-mode .balance-large,
+        body.light-mode .item-preco,
+        body.light-mode .history-item span:last-child,
+        body.light-mode .credit,
+        body.light-mode .debit,
+        body.light-mode .purchase {
+            color: #1a1a1a !important;  /* cinza bem escuro, quase preto */
+            font-weight: 500;
+        }
+
+        body.light-mode .balance-large {
+            border-bottom-color: #666;
+        }
+
+        /* app container */
+        .app-container {
+            max-width: 500px;
+            width: 100%;
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 40px;
+            padding: 28px 22px;
+            box-shadow: 0 20px 40px rgba(255,255,255,0.03);
+            transition: background 0.2s;
+        }
+
+        /* ===== TELAS ===== */
+        .screen {
+            display: none;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            text-align: center;
+            position: relative;
+            margin-bottom: 8px;
+            /* empurra o título para a direita, longe da bolinha */
+            padding-left: 60px;  /* dá espaço para o avatar de 52px + folga */
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            font-weight: 300;
+            letter-spacing: 8px;
+            color: #fff;
+            line-height: 1;
+        }
+
+        body.light-mode .header h1 {
+            color: #000;
+        }
+
+        .header .sub {
+            font-size: 1rem;
+            font-weight: 300;
+            letter-spacing: 6px;
+            color: #aaa;
+            margin-top: -6px;
+        }
+
+        /* Avatar bolinha – presente em várias telas agora */
+        .avatar-corner {
+            position: absolute;
+            top: 0;
+            left: 0;               /* fixa no canto esquerdo, fora do padding do header */
+            width: 52px;
+            height: 52px;
+            background: #222;
+            border: 1px solid #555;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            color: #ccc;
+            cursor: pointer;
+            transition: 0.1s;
+            z-index: 5;
+        }
+
+        .avatar-corner:hover {
+            background: #333;
+            border-color: #fff;
+        }
+
+        /* ===== NAV BAR ===== */
+        .nav-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin: 12px 0 6px;
+        }
+
+        .btn-nav {
+            background: #1f1f1f;
+            border: 1px solid #3a3a3a;
+            color: #ddd;
+            padding: 12px 0;
+            border-radius: 60px;
+            font-weight: 500;
+            font-size: 1rem;
+            flex: 1;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        .btn-nav.active {
+            background: #fff;
+            color: #000;
+            border-color: #000;
+            font-weight: 600;
+        }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: #1a1a1a;
+            border: 1px solid #2c2c2c;
+            border-radius: 32px;
+            padding: 24px 20px;
+            box-shadow: 0 6px 0 #080808;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 400;
+            color: #bbb;
+            margin-bottom: 20px;
+            border-left: 3px solid #fff;
+            padding-left: 16px;
+            letter-spacing: 0.5px;
+        }
+
+        body.light-mode .card-title {
+            color: #333;
+            border-left-color: #000;
+        }
+
+        .balance-large {
+            font-size: 3rem;
+            font-weight: 200;
+            color: #fff;
+            text-align: center;
+            margin: 16px 0;
+            border-bottom: 1px solid #333;
+            padding-bottom: 18px;
+        }
+
+        /* transação */
+        .transaction-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 20px 0 12px;
+        }
+
+        .transaction-row input {
+            flex: 2;
+            min-width: 170px;
+            background: #262626;
+            border: 1px solid #3f3f3f;
+            border-radius: 40px;
+            padding: 14px 18px;
+            color: white;
+            font-size: 1rem;
+        }
+
+        body.light-mode .transaction-row input {
+            background: #d4d4d4;
+            color: #111;
+            border-color: #6f6f6f;
+        }
+
+        .btn-small {
+            background: #2b2b2b;
+            border: 1px solid #555;
+            border-radius: 40px;
+            padding: 12px 28px;
+            font-weight: 500;
+            color: white;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        .btn-small:hover {
+            background: #3e3e3e;
+            border-color: #fff;
+        }
+
+        /* histórico */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px dashed #333;
+            padding-bottom: 12px;
+            font-size: 1rem;
+        }
+
+        .history-item span:first-child {
+            max-width: 200px;
+            word-break: break-word;
+        }
+
+        .credit { color: #fff; font-weight: 300; }
+        .debit { color: #aaa; font-weight: 300; }
+        .purchase { color: #ccc; font-style: italic; }
+
+        .revert-btn {
+            background: none;
+            border: 1px solid #555;
+            border-radius: 30px;
+            padding: 6px 12px;
+            font-size: 0.7rem;
+            color: #ccc;
+            cursor: pointer;
+            margin-left: 12px;
+        }
+
+        .revert-btn:hover {
+            background: #333;
+            border-color: #fff;
+            color: white;
+        }
+
+        /* filtros */
+        .filtros {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 12px 0 24px;
+        }
+
+        .filtro-btn {
+            background: #222;
+            border: 1px solid #3b3b3b;
+            border-radius: 40px;
+            padding: 10px 18px;
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: #bbb;
+            cursor: pointer;
+        }
+
+        .filtro-btn.ativo {
+            background: #fff;
+            color: #000;
+            border-color: #000;
+        }
+
+        /* grids (inventário / loja) */
+        .item-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 6px;
+        }
+
+        .item-card {
+            background: #1d1d1d;
+            border-radius: 30px;
+            padding: 18px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #2f2f2f;
+        }
+
+        body.light-mode .item-card {
+            background: #dbdbdb;
+            border-color: #6a6a6a;
+        }
+
+        .item-info p {
+            margin: 4px 0 0;
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+
+        .item-nome {
+            font-weight: 500;
+            color: #fff;
+            font-size: 1.1rem;
+        }
+
+        body.light-mode .item-nome {
+            color: #000;
+        }
+
+        .item-preco {
+            color: #ccc;
+            font-weight: 400;
+            font-size: 1rem;
+        }
+
+        .btn-comprar, .btn-deletar {
+            background: #2d2d2d;
+            border: 1px solid #4f4f4f;
+            border-radius: 30px;
+            padding: 10px 18px;
+            color: white;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .btn-deletar {
+            background: #2a2a2a;
+            margin-left: 8px;
+        }
+
+        .btn-comprar:hover, .btn-deletar:hover {
+            background: #404040;
+            border-color: #fff;
+        }
+
+        /* rodapé casa */
+        .home-footer {
+            display: flex;
+            justify-content: center;
+            margin-top: 24px;
+        }
+
+        .home-icon {
+            background: #1e1e1e;
+            border: 1px solid #444;
+            border-radius: 60px;
+            width: 64px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+            color: #fff;
+            transition: 0.1s;
+        }
+
+        .home-icon:hover {
+            background: #333;
+            border-color: #fff;
+        }
+
+        /* tela usuario */
+        .foto-placeholder {
+            width: 110px;
+            height: 110px;
+            background: #202020;
+            border-radius: 50%;
+            margin: 0 auto 26px;
+            border: 1px solid #505050;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 46px;
+            color: #aaa;
+        }
+
+        .campo {
+            margin-bottom: 22px;
+        }
+        .campo label {
+            display: block;
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+        }
+        .campo input {
+            width: 100%;
+            background: #1d1d1d;
+            border: 1px solid #3b3b3b;
+            border-radius: 40px;
+            padding: 16px 20px;
+            color: white;
+            font-size: 1rem;
+        }
+
+        body.light-mode .campo input {
+            background: #e0e0e0;
+            color: #111;
+        }
+
+        .btn-dupla {
+            display: flex;
+            gap: 16px;
+            margin: 32px 0 12px;
+        }
+        .btn-dupla button {
+            flex: 1;
+            background: #252525;
+            border: 1px solid #3e3e3e;
+            border-radius: 50px;
+            padding: 16px;
+            font-weight: 500;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* config */
+        .tema-icones {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            margin: 40px 0;
+        }
+        .tema-icones div {
+            background: #222;
+            border-radius: 100px;
+            padding: 24px 34px;
+            font-size: 3rem;
+            border: 1px solid #4a4a4a;
+            cursor: pointer;
+        }
+        .tema-icones div:hover {
+            background: #333;
+            border-color: #fff;
+        }
+
+        /* rolagem livre */
+        .history-list, .item-grid {
+            max-height: none;
+            overflow: visible;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app">
+        <!-- TELA 1: CARTEIRA -->
+        <div class="screen active" id="screen1">
+            <div class="header">
+                <div class="avatar-corner" id="avatarBtn1">◉</div>
+                <h1>GÊNESIS</h1>
+                <div class="sub">RPG</div>
+            </div>
+            <div class="nav-row">
+                <div class="btn-nav" data-goto="screen2">INVENTÁRIO</div>
+                <div class="btn-nav active" data-goto="screen1">CARTEIRA</div>
+                <div class="btn-nav" data-goto="screen3">LOJA</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">SALDO</div>
+                <div class="balance-large" id="balanceDisplay">0 $</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">LANÇAMENTO</div>
+                <div class="transaction-row">
+                    <input type="text" id="transDesc" placeholder="descrição" value="">
+                    <input type="number" id="transValor" placeholder="0 $" value="0">
+                </div>
+                <div style="display: flex; gap: 16px;">
+                    <button class="btn-small" id="receberBtn">+ RECEBER</button>
+                    <button class="btn-small" id="enviarBtn">– ENVIAR</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">HISTÓRICO  <span style="font-size:0.8rem; font-weight:100;">(clique ↺ para reverter compra)</span></div>
+                <div class="history-list" id="historyList"></div>
+            </div>
+
+            <div class="home-footer">
+                <div class="home-icon" id="homeBtn">⌂</div>
+            </div>
+        </div>
+
+        <!-- TELA 2: INVENTÁRIO -->
+        <div class="screen" id="screen2">
+            <div class="header">
+                <div class="avatar-corner" id="avatarBtn2">◉</div>
+                <h1>GÊNESIS</h1>
+                <div class="sub">RPG</div>
+            </div>
+            <div class="nav-row">
+                <div class="btn-nav active" data-goto="screen2">INVENTÁRIO</div>
+                <div class="btn-nav" data-goto="screen1">CARTEIRA</div>
+                <div class="btn-nav" data-goto="screen3">LOJA</div>
+            </div>
+            <div class="card-title">📦 MEUS ITENS</div>
+            <div class="filtros" id="invFiltros">
+                <span class="filtro-btn ativo" data-cat="geral">GERAL</span>
+                <span class="filtro-btn" data-cat="arma">ARMAS</span>
+                <span class="filtro-btn" data-cat="protecao">PROTEÇÕES</span>
+                <span class="filtro-btn" data-cat="veiculo">VEÍCULOS</span>
+                <span class="filtro-btn" data-cat="implante">IMPLANTES</span>
+                <span class="filtro-btn" data-cat="municao">MUNIÇÃO</span>
+            </div>
+            <div class="item-grid" id="inventoryGrid"></div>
+            <div class="home-footer">
+                <div class="home-icon" id="homeBtn2">⌂</div>
+            </div>
+        </div>
+
+        <!-- TELA 3: LOJA -->
+        <div class="screen" id="screen3">
+            <div class="header">
+                <div class="avatar-corner" id="avatarBtn3">◉</div>
+                <h1>GÊNESIS</h1>
+                <div class="sub">RPG</div>
+            </div>
+            <div class="nav-row">
+                <div class="btn-nav" data-goto="screen2">INVENTÁRIO</div>
+                <div class="btn-nav" data-goto="screen1">CARTEIRA</div>
+                <div class="btn-nav active" data-goto="screen3">LOJA</div>
+            </div>
+            <div class="card-title">🛒 COMPRAR</div>
+            <div class="filtros" id="lojaFiltros">
+                <span class="filtro-btn ativo" data-cat="veiculo">VEÍCULOS</span>
+                <span class="filtro-btn" data-cat="arma">ARMAS</span>
+                <span class="filtro-btn" data-cat="protecao">PROTEÇÕES</span>
+                <span class="filtro-btn" data-cat="implante">IMPLANTES</span>
+                <span class="filtro-btn" data-cat="municao">MUNIÇÃO</span>
+            </div>
+            <div class="item-grid" id="storeGrid"></div>
+            <div class="home-footer">
+                <div class="home-icon" id="homeBtn3">⌂</div>
+            </div>
+        </div>
+
+        <!-- TELA 4: USUÁRIO -->
+        <div class="screen" id="screen4">
+            <div class="header">
+                <h1>GÊNESIS</h1>
+                <div class="sub">RPG</div>
+            </div>
+            <div class="foto-placeholder" id="avatarPreview">◉</div>
+            <div class="campo">
+                <label>NOME</label>
+                <input type="text" id="inputNome" placeholder="seu nome">
+            </div>
+            <div class="campo">
+                <label>CÓDIGO</label>
+                <input type="text" id="inputCodigo" placeholder="código">
+            </div>
+            <div class="campo">
+                <label>DISTRITO</label>
+                <input type="text" id="inputDistrito" placeholder="distrito">
+            </div>
+            <div class="btn-dupla">
+                <button id="salvarUsuario">SALVAR</button>
+                <button id="voltarInicio">VOLTAR</button>
+            </div>
+            <div style="margin: 18px 0; text-align: center;">
+                <button class="btn-small" id="irConfig">⚙️ CONFIG</button>
+            </div>
+            <div class="home-footer">
+                <div class="home-icon" id="homeBtn4">⌂</div>
+            </div>
+        </div>
+
+        <!-- TELA 5: CONFIG (TEMA) -->
+        <div class="screen" id="screen5">
+            <div class="header">
+                <h1>GÊNESIS</h1>
+                <div class="sub">RPG</div>
+            </div>
+            <div class="card-title">TEMA</div>
+            <div class="tema-icones">
+                <div id="temaClaro">☀️</div>
+                <div id="temaEscuro">🌙</div>
+            </div>
+            <div class="btn-dupla" style="justify-content: center;">
+                <button id="voltarConfig">⬅️ VOLTAR</button>
+            </div>
+            <div class="home-footer">
+                <div class="home-icon" id="homeBtn5">⌂</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- DADOS INICIAIS ---------- SALDO ZERO, HISTÓRICO VAZIO
+            const defaultUser = { nome: 'Jogador', codigo: 'GEN-777', distrito: 'Setor 3' };
+            const defaultBalance = 0;                   // <-- começa zerado
+            const defaultTransactions = [];              // <-- sem histórico
+            const defaultInventory = [
+                { id: 'inv1', cat: 'arma', nome: 'Katana Vibratória', detalhe: 'Ata +2', preco: 300 },
+                { id: 'inv2', cat: 'veiculo', nome: 'Moto comum', detalhe: 'PV12 Ace5', preco: 300 }
+            ];
+
+            const storeItems = [
+                { cat: 'veiculo', nome: 'Moto comum', detalhe: 'PV 12 | Ace 5', preco: 300 },
+                { cat: 'veiculo', nome: 'Carro comum', detalhe: 'PV 20 | Ace 4', preco: 400 },
+                { cat: 'veiculo', nome: 'Picape / Van', detalhe: 'PV 24 | Ace 3', preco: 500 },
+                { cat: 'veiculo', nome: 'Carro Esportivo', detalhe: 'PV 20 | Ace 5', preco: 600 },
+                { cat: 'veiculo', nome: 'Moto Esportiva', detalhe: 'PV 14 | Ace 6', preco: 600 },
+                { cat: 'veiculo', nome: 'Moto Chopper', detalhe: 'PV 16 | Ace 7', preco: 800 },
+                { cat: 'veiculo', nome: 'SUV', detalhe: 'PV 28 | Ace 5', preco: 1000 },
+                { cat: 'veiculo', nome: 'Carro de Luxo', detalhe: 'PV 22 | Ace 6', preco: 1200 },
+                { cat: 'veiculo', nome: 'Carro de Corrida', detalhe: 'PV 18 | Ace 8', preco: 1400 },
+                { cat: 'veiculo', nome: 'Ônibus', detalhe: 'PV 40 | Ace 3', preco: 1600 },
+                { cat: 'veiculo', nome: 'Monster Truck', detalhe: 'PV 42 | Ace 4', preco: 2000 },
+                { cat: 'veiculo', nome: 'Caminhão', detalhe: 'PV 60 | Ace 3', preco: 2000 },
+                { cat: 'arma', nome: 'Bastão de Choque', detalhe: 'Ata +1', preco: 200 },
+                { cat: 'arma', nome: 'Pistola de Bolso', detalhe: 'Ata +1', preco: 200 },
+                { cat: 'arma', nome: 'Monofio de corte', detalhe: 'Ata +1', preco: 200 },
+                { cat: 'arma', nome: 'Katana Vibratória', detalhe: 'Ata +2', preco: 300 },
+                { cat: 'arma', nome: 'Submetralhadora Compacta', detalhe: 'Ata +2', preco: 300 },
+                { cat: 'arma', nome: 'Rifle Magnético', detalhe: 'Ata +2', preco: 300 },
+                { cat: 'arma', nome: 'Lança-Granadas EMP', detalhe: 'Ata +3', preco: 600 },
+                { cat: 'arma', nome: 'Espingarda de Assalto', detalhe: 'Ata +3', preco: 600 },
+                { cat: 'arma', nome: 'Canhão de Trilho', detalhe: 'Ata +3', preco: 600 },
+                { cat: 'arma', nome: 'Rifle de Plasma', detalhe: 'Ata +4', preco: 1000 },
+                { cat: 'arma', nome: 'Nanovírus', detalhe: 'Ata +4', preco: 1000 },
+                { cat: 'arma', nome: 'Lâmina Molecular', detalhe: 'Ata +4', preco: 1000 },
+                { cat: 'protecao', nome: 'Roupas Reforçadas', detalhe: 'Def +1', preco: 200 },
+                { cat: 'protecao', nome: 'Malha de Polímero', detalhe: 'Def +1', preco: 200 },
+                { cat: 'protecao', nome: 'Colete com Placas', detalhe: 'Def +2', preco: 300 },
+                { cat: 'protecao', nome: 'Jaqueta Blindada', detalhe: 'Def +2', preco: 300 },
+                { cat: 'protecao', nome: 'Exotraje Leve', detalhe: 'Def +3', preco: 600 },
+                { cat: 'protecao', nome: 'Armadura Urbana', detalhe: 'Def +3', preco: 600 },
+                { cat: 'protecao', nome: 'Blindagem Subdérmica', detalhe: 'Def +4', preco: 1000 },
+                { cat: 'protecao', nome: 'Escudo de Plasma', detalhe: 'Def +4', preco: 1000 },
+                { cat: 'implante', nome: 'Acelerador Psiônico', detalhe: 'Telepatia', preco: 500 },
+                { cat: 'implante', nome: 'Bomba Escondida', detalhe: 'Autodestruição', preco: 500 },
+                { cat: 'implante', nome: 'Braço Reforçado', detalhe: 'Força +3', preco: 500 },
+                { cat: 'implante', nome: 'Coração Eletrônico', detalhe: 'Precisa carregar', preco: 500 },
+                { cat: 'implante', nome: 'Garras Retráteis', detalhe: 'Ataque +3', preco: 500 },
+                { cat: 'implante', nome: 'Olhos Cibernéticos', detalhe: 'Visão noturna', preco: 500 },
+                { cat: 'implante', nome: 'Projetor Holográfico', detalhe: 'Ilusão', preco: 500 },
+                { cat: 'implante', nome: 'Sistema Nervoso', detalhe: 'Sentido de perigo', preco: 500 },
+                { cat: 'municao', nome: 'Saco de munição', detalhe: '5 balas', preco: 300 },
+                { cat: 'municao', nome: 'Caixa de munição', detalhe: '20 balas', preco: 500 },
+                { cat: 'municao', nome: 'Kit munição', detalhe: '30 balas', preco: 1000 }
+            ];
+
+            // Estado
+            let user = { ...defaultUser };
+            let balance = defaultBalance;
+            let transactions = JSON.parse(JSON.stringify(defaultTransactions));
+            let inventory = JSON.parse(JSON.stringify(defaultInventory));
+
+            // ---------- PERSISTÊNCIA ----------
+            function loadData() {
+                try {
+                    const saved = localStorage.getItem('genesis_bw');
+                    if (saved) {
+                        const data = JSON.parse(saved);
+                        user = data.user || { ...defaultUser };
+                        balance = data.balance ?? defaultBalance;
+                        transactions = data.transactions || [...defaultTransactions];
+                        inventory = data.inventory || [];
+                        inventory.forEach((item, idx) => { if (!item.id) item.id = 'migrated-'+Date.now()+'-'+idx; });
+                    } else {
+                        resetToDefaults();
+                    }
+                } catch (e) { resetToDefaults(); }
+            }
+            function saveData() {
+                localStorage.setItem('genesis_bw', JSON.stringify({ user, balance, transactions, inventory }));
+            }
+            function resetToDefaults() {
+                user = { ...defaultUser };
+                balance = defaultBalance;
+                transactions = [...defaultTransactions];
+                inventory = defaultInventory.map(item => ({ ...item, id: item.id || 'inv-'+Math.random() }));
+            }
+
+            // ---------- UI ----------
+            function showScreen(screenId) {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                document.getElementById(screenId).classList.add('active');
+                document.querySelectorAll('.btn-nav').forEach(btn => btn.classList.remove('active'));
+                if (screenId === 'screen1') document.querySelector('[data-goto="screen1"]').classList.add('active');
+                else if (screenId === 'screen2') document.querySelector('[data-goto="screen2"]').classList.add('active');
+                else if (screenId === 'screen3') document.querySelector('[data-goto="screen3"]').classList.add('active');
+                renderCurrentScreen(screenId);
+            }
+
+            function renderCurrentScreen(screenId) {
+                if (screenId === 'screen1') updateWallet();
+                else if (screenId === 'screen2') renderInventory('geral');
+                else if (screenId === 'screen3') renderStore('veiculo');
+                else if (screenId === 'screen4') fillUserFields();
+            }
+
+            // TELA 1
+            function updateWallet() {
+                document.getElementById('balanceDisplay').innerText = balance + ' $';
+                const historyDiv = document.getElementById('historyList');
+                historyDiv.innerHTML = '';
+                transactions.slice().reverse().forEach((t, idx) => {
+                    const item = document.createElement('div');
+                    item.className = 'history-item';
+                    let typeClass = t.type === 'credit' ? 'credit' : (t.type === 'purchase' ? 'purchase' : 'debit');
+                    let sinal = (t.type === 'credit') ? '+' : '-';
+                    let extraBtn = '';
+                    if (t.type === 'purchase' && t.itemId) {
+                        extraBtn = `<button class="revert-btn" data-itemid="${t.itemId}" data-amount="${t.amount}" data-transactionindex="${transactions.length-1 - idx}">↺ reverter</button>`;
+                    }
+                    item.innerHTML = `<span>${t.name}</span><span class="${typeClass}">${sinal} ${t.amount} $ ${extraBtn}</span>`;
+                    historyDiv.appendChild(item);
+                });
+                document.querySelectorAll('.revert-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const itemId = e.target.dataset.itemid;
+                        const amount = parseInt(e.target.dataset.amount);
+                        const trans = transactions.find(t => t.itemId === itemId && t.type === 'purchase');
+                        if (!trans) { alert('Transação não encontrada'); return; }
+                        const itemIndex = inventory.findIndex(it => it.id === itemId);
+                        if (itemIndex === -1) { alert('Item já não está no inventário.'); return; }
+                        balance += trans.amount;
+                        inventory.splice(itemIndex, 1);
+                        transactions = transactions.filter(t => t.itemId !== itemId);
+                        saveData();
+                        updateWallet();
+                        renderInventory('geral');
+                        alert('Compra revertida, dinheiro devolvido.');
+                    });
+                });
+            }
+
+            // TELA 2 inventário
+            function renderInventory(filterCat = 'geral') {
+                const grid = document.getElementById('inventoryGrid');
+                grid.innerHTML = '';
+                let filtered = inventory;
+                if (filterCat !== 'geral') filtered = inventory.filter(i => i.cat === filterCat);
+                if (filtered.length === 0) grid.innerHTML = '<div class="item-card" style="justify-content:center;">— vazio —</div>';
+                else filtered.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'item-card';
+                    div.innerHTML = `<div><span class="item-nome">${item.nome}</span><p>${item.detalhe || ''}</p></div>
+                                    <div style="display:flex; gap:8px;">
+                                        <span class="item-preco">${item.preco} $</span>
+                                        <button class="btn-deletar" data-id="${item.id}">🗑️</button>
+                                    </div>`;
+                    grid.appendChild(div);
+                });
+                document.querySelectorAll('.btn-deletar').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const id = e.target.dataset.id;
+                        inventory = inventory.filter(it => it.id !== id);
+                        saveData();
+                        renderInventory(filterCat);
+                    });
+                });
+            }
+
+            // TELA 3 loja
+            function renderStore(cat = 'veiculo') {
+                const grid = document.getElementById('storeGrid');
+                grid.innerHTML = '';
+                const filtered = storeItems.filter(i => i.cat === cat);
+                filtered.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'item-card';
+                    div.innerHTML = `<div><span class="item-nome">${item.nome}</span><p>${item.detalhe}</p></div>
+                                    <div><span class="item-preco">${item.preco} $</span>
+                                    <button class="btn-comprar" data-nome="${item.nome}" data-preco="${item.preco}" data-cat="${item.cat}" data-detalhe="${item.detalhe}">COMPRAR</button></div>`;
+                    grid.appendChild(div);
+                });
+                document.querySelectorAll('.btn-comprar').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const nome = e.target.dataset.nome;
+                        const preco = parseInt(e.target.dataset.preco);
+                        const cat = e.target.dataset.cat;
+                        const detalhe = e.target.dataset.detalhe;
+                        if (balance >= preco) {
+                            const id = 'item-' + Date.now() + '-' + Math.random().toString(36).substring(2,6);
+                            balance -= preco;
+                            const newItem = { id, cat, nome, detalhe, preco };
+                            inventory.push(newItem);
+                            transactions.push({ type: 'purchase', name: 'Compra: '+nome, amount: preco, itemId: id });
+                            saveData();
+                            updateWallet();
+                            renderStore(cat);
+                        } else {
+                            alert('Saldo insuficiente.');
+                        }
+                    });
+                });
+            }
+
+            // TELA 4
+            function fillUserFields() {
+                document.getElementById('inputNome').value = user.nome || '';
+                document.getElementById('inputCodigo').value = user.codigo || '';
+                document.getElementById('inputDistrito').value = user.distrito || '';
+            }
+
+            // ---------- INICIALIZAÇÃO ----------
+            window.addEventListener('load', () => {
+                loadData();
+                const tema = localStorage.getItem('genesis_theme_bw') || 'dark';
+                if (tema === 'light') document.body.classList.add('light-mode');
+                else document.body.classList.remove('light-mode');
+
+                showScreen('screen1');
+
+                // navegação botoes
+                document.querySelectorAll('.btn-nav').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const target = e.target.dataset.goto;
+                        if (target) showScreen(target);
+                    });
+                });
+
+                // icones casa
+                document.querySelectorAll('#homeBtn, #homeBtn2, #homeBtn3, #homeBtn4, #homeBtn5').forEach(icon => {
+                    icon.addEventListener('click', () => { saveData(); showScreen('screen1'); });
+                });
+
+                // AVATAR: qualquer bolinha leva à tela 4
+                document.querySelectorAll('#avatarBtn1, #avatarBtn2, #avatarBtn3').forEach(btn => {
+                    btn.addEventListener('click', () => showScreen('screen4'));
+                });
+
+                // transações
+                document.getElementById('receberBtn').addEventListener('click', () => {
+                    const desc = document.getElementById('transDesc').value || 'Crédito';
+                    const val = parseInt(document.getElementById('transValor').value) || 0;
+                    if (val <= 0) return;
+                    balance += val;
+                    transactions.push({ type: 'credit', name: desc, amount: val });
+                    saveData();
+                    updateWallet();
+                });
+                document.getElementById('enviarBtn').addEventListener('click', () => {
+                    const desc = document.getElementById('transDesc').value || 'Débito';
+                    const val = parseInt(document.getElementById('transValor').value) || 0;
+                    if (val <= 0 || val > balance) { alert('Valor inválido'); return; }
+                    balance -= val;
+                    transactions.push({ type: 'debit', name: desc, amount: val });
+                    saveData();
+                    updateWallet();
+                });
+
+                // filtros inventário
+                document.querySelectorAll('#invFiltros .filtro-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('#invFiltros .filtro-btn').forEach(b => b.classList.remove('ativo'));
+                        e.target.classList.add('ativo');
+                        renderInventory(e.target.dataset.cat);
+                    });
+                });
+
+                // filtros loja
+                document.querySelectorAll('#lojaFiltros .filtro-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('#lojaFiltros .filtro-btn').forEach(b => b.classList.remove('ativo'));
+                        e.target.classList.add('ativo');
+                        renderStore(e.target.dataset.cat);
+                    });
+                });
+
+                // usuario
+                document.getElementById('salvarUsuario').addEventListener('click', () => {
+                    user.nome = document.getElementById('inputNome').value;
+                    user.codigo = document.getElementById('inputCodigo').value;
+                    user.distrito = document.getElementById('inputDistrito').value;
+                    saveData();
+                    alert('Dados salvos');
+                });
+                document.getElementById('voltarInicio').addEventListener('click', () => showScreen('screen1'));
+                document.getElementById('irConfig').addEventListener('click', () => showScreen('screen5'));
+
+                // config tema
+                document.getElementById('temaClaro').addEventListener('click', () => {
+                    document.body.classList.add('light-mode');
+                    localStorage.setItem('genesis_theme_bw', 'light');
+                });
+                document.getElementById('temaEscuro').addEventListener('click', () => {
+                    document.body.classList.remove('light-mode');
+                    localStorage.setItem('genesis_theme_bw', 'dark');
+                });
+                document.getElementById('voltarConfig').addEventListener('click', () => showScreen('screen4'));
+
+                // render iniciais
+                updateWallet();
+                renderInventory('geral');
+                renderStore('veiculo');
+            });
+        })();
+    </script>
+</body>
+</html>
